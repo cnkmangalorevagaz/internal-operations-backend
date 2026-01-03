@@ -1,28 +1,34 @@
 const express = require("express");
 const cors = require("cors");
-const fs = require("fs");
 const path = require("path");
+const fs = require("fs");
 
 const app = express();
+const PORT = process.env.PORT || 3000; // ✅ IMPORTANT
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Data file
+// Serve frontend
+app.use(express.static(path.join(__dirname, "../public")));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "../public/index.html"));
+});
+
+app.get("/staff", (req, res) => {
+  res.sendFile(path.join(__dirname, "../public/staff.html"));
+});
+
 const DATA_FILE = path.join(__dirname, "../data.json");
 
-// READ all entries
 app.get("/api/entries", (req, res) => {
   fs.readFile(DATA_FILE, "utf8", (err, data) => {
-    if (err) {
-      return res.status(500).json({ error: "Failed to read data" });
-    }
+    if (err) return res.json([]);
     res.json(JSON.parse(data || "[]"));
   });
 });
 
-// ADD new entry
 app.post("/api/entries", (req, res) => {
   const newEntry = req.body;
 
@@ -35,17 +41,13 @@ app.post("/api/entries", (req, res) => {
       updatedAt: new Date().toLocaleString()
     });
 
-    fs.writeFile(DATA_FILE, JSON.stringify(entries, null, 2), err => {
-      if (err) {
-        return res.status(500).json({ error: "Failed to save data" });
-      }
+    fs.writeFile(DATA_FILE, JSON.stringify(entries, null, 2), () => {
       res.json({ success: true });
     });
   });
 });
 
-// IMPORTANT FOR RENDER
-const PORT = process.env.PORT || 3000;
+// 🔥 THIS IS app.listen
 app.listen(PORT, () => {
-  console.log("✅ Server running on port", PORT);
+  console.log(`Server running on port ${PORT}`);
 });
